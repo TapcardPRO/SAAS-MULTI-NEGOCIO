@@ -513,15 +513,11 @@ export default async function BusinessPage({
           <div className="flex items-center gap-2">
             <a
               href={`/${slug}/cliente`}
-              className="hidden rounded-xl border px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 sm:inline-flex"
-              style={{
-                borderColor,
-
-                color:
-                  textColor,
-              }}
+              className="inline-flex min-h-[42px] items-center justify-center rounded-xl border px-3 py-2 text-xs font-semibold transition hover:-translate-y-0.5 sm:px-4 sm:text-sm"
+              style={{ borderColor, color: textColor }}
             >
-              Minha conta
+              <span className="sm:hidden">Entrar</span>
+              <span className="hidden sm:inline">Minha conta</span>
             </a>
 
             <a
