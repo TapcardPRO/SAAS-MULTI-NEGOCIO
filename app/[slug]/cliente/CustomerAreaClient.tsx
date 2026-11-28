@@ -1204,9 +1204,9 @@ export default function CustomerAreaClient({
             <SectionTitle title="Calendário de agendamentos" description="Veja em quais dias você tem horário marcado. Os dias com um ponto possuem agendamentos." />
             <div className="rounded-3xl border border-white/10 bg-zinc-900 p-4 sm:p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
-                <button type="button" onClick={() => setCalendarMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold" aria-label="Mês anterior">←</button>
+                <button type="button" onClick={() => { const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); setCalendarMonth(next); setSelectedCalendarDate(localDateKey(next)); }} className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold" aria-label="Mês anterior">←</button>
                 <h3 className="text-lg font-bold capitalize">{calendarMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</h3>
-                <button type="button" onClick={() => setCalendarMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold" aria-label="Próximo mês">→</button>
+                <button type="button" onClick={() => { const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); setCalendarMonth(next); setSelectedCalendarDate(localDateKey(next)); }} className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold" aria-label="Próximo mês">→</button>
               </div>
               <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
                 {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(day => <div key={day} className="py-2 text-center text-xs font-semibold text-zinc-500">{day}</div>)}
@@ -2181,7 +2181,7 @@ function getCalendarCells(month: Date) {
 }
 
 function formatLongDate(value: string) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return formatDate(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
   const parts = value.split("-").map(Number);
   return new Date(parts[0], parts[1] - 1, parts[2], 12).toLocaleDateString("pt-BR", {
     weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
