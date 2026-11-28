@@ -5043,7 +5043,7 @@ function renderWhatsAppConfirmationTemplate(
   values: Record<string, string>
 ) {
   return String(template || "").replace(
-    /\\{(cliente|servico|profissional|data|horario|empresa|status)\\}/gi,
+    /\{(cliente|servico|profissional|data|horario|empresa|status)\}/gi,
     (_, key: string) => values[key.toLowerCase()] || ""
   );
 }
