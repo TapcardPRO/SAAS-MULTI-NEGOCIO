@@ -174,6 +174,11 @@ export default function AgendaPage() {
     null
   );
 
+  const [showWhatsAppTemplateEditor, setShowWhatsAppTemplateEditor] = useState(false);
+  const [whatsAppConfirmationTemplate, setWhatsAppConfirmationTemplate] = useState("Olá, {cliente}! 👋\\n\\nSeu agendamento está confirmado ✅\\n\\nServiço: {servico}\\nProfissional: {profissional}\\nData: {data}\\nHorário: {horario}\\n\\nSe precisar alterar seu horário, entre em contato conosco.");
+  const [savingWhatsAppTemplate, setSavingWhatsAppTemplate] = useState(false);
+  const [whatsAppTemplateMessage, setWhatsAppTemplateMessage] = useState("");
+
   const [
     receiptAppointment,
     setReceiptAppointment,
@@ -331,6 +336,18 @@ export default function AgendaPage() {
   ] = useState("");
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/dashboard/whatsapp-confirmation", { cache: "no-store" })
+      .then(async response => {
+        const data = await readJsonResponse(response);
+        if (!response.ok) throw new Error(data.message || "Não foi possível carregar a mensagem.");
+        if (active && data.template) setWhatsAppConfirmationTemplate(data.template);
+      })
+      .catch(error => console.error("LOAD WHATSAPP TEMPLATE ERROR:", error));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     setMounted(true);
 
     const current =
@@ -445,6 +462,27 @@ export default function AgendaPage() {
     editProfessionalId,
     editDate,
   ]);
+
+  async function saveWhatsAppConfirmationTemplate() {
+    try {
+      setSavingWhatsAppTemplate(true);
+      setWhatsAppTemplateMessage("");
+      const response = await fetch("/api/dashboard/whatsapp-confirmation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ template: whatsAppConfirmationTemplate }),
+      });
+      const data = await readJsonResponse(response);
+      if (!response.ok) throw new Error(data.message || "Não foi possível salvar a mensagem.");
+      setWhatsAppConfirmationTemplate(data.template || whatsAppConfirmationTemplate);
+      setWhatsAppTemplateMessage("Mensagem de confirmação salva com sucesso.");
+      setShowWhatsAppTemplateEditor(false);
+    } catch (error) {
+      setWhatsAppTemplateMessage(getErrorMessage(error, "Erro ao salvar a mensagem."));
+    } finally {
+      setSavingWhatsAppTemplate(false);
+    }
+  }
 
   async function loadAppointments() {
     try {
@@ -1278,7 +1316,7 @@ export default function AgendaPage() {
       ...appointment,
       status:
         "confirmado",
-    });
+    }, whatsAppConfirmationTemplate);
   }
 
   async function generateReceipt(
@@ -2446,6 +2484,14 @@ export default function AgendaPage() {
 
             <button
               type="button"
+              onClick={() => { setWhatsAppTemplateMessage(""); setShowWhatsAppTemplateEditor(true); }}
+              className="col-span-4 flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/15 sm:col-auto"
+            >
+              Editar mensagem do WhatsApp
+            </button>
+
+            <button
+              type="button"
               onClick={
                 previousDay
               }
@@ -2489,6 +2535,43 @@ export default function AgendaPage() {
           </div>
         </div>
       </div>
+
+      {showWhatsAppTemplateEditor ? (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-sm sm:p-6">
+          <section className="my-auto w-full max-w-2xl rounded-3xl border border-white/10 bg-[#0b1620] p-5 shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">Personalização</p>
+                <h2 className="mt-1 text-xl font-bold">Mensagem de confirmação</h2>
+                <p className="mt-1 text-sm text-zinc-400">Personalize o texto que será aberto no WhatsApp ao confirmar ou registrar um agendamento.</p>
+              </div>
+              <button type="button" onClick={() => setShowWhatsAppTemplateEditor(false)} className="rounded-xl border border-white/10 px-3 py-2 text-zinc-400 hover:bg-white/5" aria-label="Fechar">✕</button>
+            </div>
+
+            <label className="mt-6 block text-sm font-semibold text-zinc-300">Texto da mensagem</label>
+            <textarea
+              rows={9}
+              maxLength={1600}
+              value={whatsAppConfirmationTemplate}
+              onChange={event => setWhatsAppConfirmationTemplate(event.target.value)}
+              className="mt-2 w-full resize-y rounded-2xl border border-white/10 bg-[#071018] p-4 text-sm leading-6 text-white outline-none focus:border-emerald-500"
+              placeholder="Digite a mensagem que será enviada ao cliente..."
+            />
+            <p className="mt-2 text-xs leading-5 text-zinc-500">
+              Campos automáticos: {"{cliente}"} • {"{servico}"} • {"{profissional}"} • {"{data}"} • {"{horario}"} • {"{empresa}"} • {"{status}"}
+            </p>
+            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Prévia</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{renderWhatsAppConfirmationTemplate(whatsAppConfirmationTemplate, { cliente: "Maria", servico: "Corte de cabelo", profissional: "Ana", data: "30/11/2026", horario: "14:30", empresa: "Sua empresa", status: "confirmado" })}</p>
+            </div>
+            {whatsAppTemplateMessage ? <p className="mt-3 text-sm text-amber-300">{whatsAppTemplateMessage}</p> : null}
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setShowWhatsAppTemplateEditor(false)} className="min-h-[44px] rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-zinc-300">Cancelar</button>
+              <button type="button" disabled={savingWhatsAppTemplate || !whatsAppConfirmationTemplate.trim()} onClick={saveWhatsAppConfirmationTemplate} className="min-h-[44px] rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-[#071018] disabled:opacity-50">{savingWhatsAppTemplate ? "Salvando..." : "Salvar mensagem"}</button>
+            </div>
+          </section>
+        </div>
+      ) : null}
 
       <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
@@ -4916,90 +4999,45 @@ function openWhatsAppPaymentRequest(appointment: Appointment, settings: PaymentS
 }
 
 function openWhatsAppConfirmation(
-  appointment: Appointment
+  appointment: Appointment,
+  template?: string
 ) {
-  if (
-    typeof window ===
-    "undefined"
-  ) {
-    return;
-  }
+  if (typeof window === "undefined") return;
+  const number = getWhatsAppNumber(appointment.clientPhone);
+  if (!number) return;
 
-  const number =
-    getWhatsAppNumber(
-      appointment.clientPhone
-    );
-
-  if (!number) {
-    return;
-  }
-
-  const status =
-    normalizeStatus(
-      appointment.status
-    );
-
-  const confirmationText =
-    status ===
-    "confirmado"
-      ? "Seu agendamento está confirmado ✅"
-      : "Seu agendamento foi registrado ✅";
-
-  const clientName =
-    String(
-      appointment.clientName ||
-        ""
-    ).trim();
-
-  const greeting =
-    clientName
-      ? `Olá, ${clientName}!`
-      : "Olá!";
-
-  const serviceName =
-    appointment.serviceName ||
-    "Serviço";
-
-  const professionalName =
-    appointment.professionalName ||
-    "Profissional";
-
-  const date =
-    appointment.date
-      ? formatDate(
-          appointment.date
-        )
-      : "-";
-
-  const time =
-    appointment.time ||
-    appointment.startTime ||
-    "-";
-
-  const message = [
-    greeting,
+  const status = normalizeStatus(appointment.status);
+  const defaultTemplate = [
+    "Olá, {cliente}! 👋",
     "",
-    confirmationText,
+    "{status}",
     "",
-    `Serviço: ${serviceName}`,
-    `Profissional: ${professionalName}`,
-    `Data: ${date}`,
-    `Horário: ${time}`,
+    "Serviço: {servico}",
+    "Profissional: {profissional}",
+    "Data: {data}",
+    "Horário: {horario}",
     "",
     "Se precisar alterar seu horário, entre em contato conosco.",
-  ].join(
-    "\n"
-  );
+  ].join("\n");
+  const message = renderWhatsAppConfirmationTemplate(template || defaultTemplate, {
+    cliente: appointment.clientName || "Olá",
+    servico: appointment.serviceName || "Serviço",
+    profissional: appointment.professionalName || "Profissional",
+    data: appointment.date ? formatDate(appointment.date) : "-",
+    horario: appointment.time || appointment.startTime || "-",
+    empresa: "nosso estabelecimento",
+    status: status === "confirmado" ? "Seu agendamento está confirmado ✅" : "Seu agendamento foi registrado ✅",
+  });
+  window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+}
 
-  const url =
-    `https://wa.me/${number}?text=${encodeURIComponent(
-      message
-    )}`;
-
-  window.open(
-    url,
-    "_blank",
-    "noopener,noreferrer"
+function renderWhatsAppConfirmationTemplate(
+  template: string,
+  values: Record<string, string>
+) {
+  return String(template || "").replace(
+    /\\{(cliente|servico|profissional|data|horario|empresa|status)\\}/gi,
+    (_, key: string) => values[key.toLowerCase()] || ""
   );
 }
 
