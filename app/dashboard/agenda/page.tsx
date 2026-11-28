@@ -175,7 +175,7 @@ export default function AgendaPage() {
   );
 
   const [showWhatsAppTemplateEditor, setShowWhatsAppTemplateEditor] = useState(false);
-  const [whatsAppConfirmationTemplate, setWhatsAppConfirmationTemplate] = useState("Olá, {cliente}! 👋\\n\\nSeu agendamento está confirmado ✅\\n\\nServiço: {servico}\\nProfissional: {profissional}\\nData: {data}\\nHorário: {horario}\\n\\nSe precisar alterar seu horário, entre em contato conosco.");
+  const [whatsAppConfirmationTemplate, setWhatsAppConfirmationTemplate] = useState("Olá, {cliente}! 👋\n\nSeu agendamento está confirmado ✅\n\nServiço: {servico}\nProfissional: {profissional}\nData: {data}\nHorário: {horario}\n\nSe precisar alterar seu horário, entre em contato conosco.");
   const [whatsAppBusinessName, setWhatsAppBusinessName] = useState("Sua empresa");
   const [savingWhatsAppTemplate, setSavingWhatsAppTemplate] = useState(false);
   const [whatsAppTemplateMessage, setWhatsAppTemplateMessage] = useState("");
