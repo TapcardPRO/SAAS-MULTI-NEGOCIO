@@ -2724,7 +2724,9 @@ export default function AgendaPage() {
                   type="button"
                   onClick={() =>
                     openWhatsAppConfirmation(
-                      whatsAppAppointment
+                      whatsAppAppointment,
+                      whatsAppConfirmationTemplate,
+                      whatsAppBusinessName
                     )
                   }
                   className="flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400"
@@ -3899,7 +3901,9 @@ export default function AgendaPage() {
           onConfirmPaidCard={() => confirmPaid(selectedAppointmentAction, "cartao")}
           onWhatsApp={() => {
             openWhatsAppConfirmation(
-              selectedAppointmentAction
+              selectedAppointmentAction,
+              whatsAppConfirmationTemplate,
+              whatsAppBusinessName
             );
           }}
           onNotifySchedule={() => {
