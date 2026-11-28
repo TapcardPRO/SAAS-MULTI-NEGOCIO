@@ -477,7 +477,8 @@ export default function AgendaPage() {
       const data = await readJsonResponse(response);
       if (!response.ok) throw new Error(data.message || "Não foi possível salvar a mensagem.");
       setWhatsAppConfirmationTemplate(data.template || whatsAppConfirmationTemplate);
-      setWhatsAppTemplateMessage("Mensagem de confirmação salva com sucesso.");
+      setWhatsAppTemplateMessage("");
+      setSuccess(data.message || "Mensagem de confirmação salva com sucesso.");
       setShowWhatsAppTemplateEditor(false);
     } catch (error) {
       setWhatsAppTemplateMessage(getErrorMessage(error, "Erro ao salvar a mensagem."));
