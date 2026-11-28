@@ -176,6 +176,7 @@ export default function AgendaPage() {
 
   const [showWhatsAppTemplateEditor, setShowWhatsAppTemplateEditor] = useState(false);
   const [whatsAppConfirmationTemplate, setWhatsAppConfirmationTemplate] = useState("Olá, {cliente}! 👋\\n\\nSeu agendamento está confirmado ✅\\n\\nServiço: {servico}\\nProfissional: {profissional}\\nData: {data}\\nHorário: {horario}\\n\\nSe precisar alterar seu horário, entre em contato conosco.");
+  const [whatsAppBusinessName, setWhatsAppBusinessName] = useState("Sua empresa");
   const [savingWhatsAppTemplate, setSavingWhatsAppTemplate] = useState(false);
   const [whatsAppTemplateMessage, setWhatsAppTemplateMessage] = useState("");
 
@@ -342,6 +343,7 @@ export default function AgendaPage() {
         const data = await readJsonResponse(response);
         if (!response.ok) throw new Error(data.message || "Não foi possível carregar a mensagem.");
         if (active && data.template) setWhatsAppConfirmationTemplate(data.template);
+        if (active && data.businessName) setWhatsAppBusinessName(data.businessName);
       })
       .catch(error => console.error("LOAD WHATSAPP TEMPLATE ERROR:", error));
     return () => { active = false; };
@@ -1316,7 +1318,7 @@ export default function AgendaPage() {
       ...appointment,
       status:
         "confirmado",
-    }, whatsAppConfirmationTemplate);
+    }, whatsAppConfirmationTemplate, whatsAppBusinessName);
   }
 
   async function generateReceipt(
@@ -2562,7 +2564,7 @@ export default function AgendaPage() {
             </p>
             <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Prévia</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{renderWhatsAppConfirmationTemplate(whatsAppConfirmationTemplate, { cliente: "Maria", servico: "Corte de cabelo", profissional: "Ana", data: "30/11/2026", horario: "14:30", empresa: "Sua empresa", status: "confirmado" })}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{renderWhatsAppConfirmationTemplate(whatsAppConfirmationTemplate, { cliente: "Maria", servico: "Corte de cabelo", profissional: "Ana", data: "30/11/2026", horario: "14:30", empresa: whatsAppBusinessName, status: "confirmado" })}</p>
             </div>
             {whatsAppTemplateMessage ? <p className="mt-3 text-sm text-amber-300">{whatsAppTemplateMessage}</p> : null}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -5000,7 +5002,8 @@ function openWhatsAppPaymentRequest(appointment: Appointment, settings: PaymentS
 
 function openWhatsAppConfirmation(
   appointment: Appointment,
-  template?: string
+  template?: string,
+  businessName = "Sua empresa"
 ) {
   if (typeof window === "undefined") return;
   const number = getWhatsAppNumber(appointment.clientPhone);
@@ -5025,7 +5028,7 @@ function openWhatsAppConfirmation(
     profissional: appointment.professionalName || "Profissional",
     data: appointment.date ? formatDate(appointment.date) : "-",
     horario: appointment.time || appointment.startTime || "-",
-    empresa: "nosso estabelecimento",
+    empresa: businessName,
     status: status === "confirmado" ? "Seu agendamento está confirmado ✅" : "Seu agendamento foi registrado ✅",
   });
   window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
