@@ -191,6 +191,22 @@ export default function CustomerAreaClient({
     load();
   }, [slug]);
 
+  async function logout() {
+    try {
+      const response = await fetch("/api/customer/logout", {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        throw new Error("Não foi possível sair da conta.");
+      }
+
+      window.location.assign(`/${slug}/entrar`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao sair da conta.");
+    }
+  }
+
   async function load() {
     try {
       setLoading(true);
@@ -853,6 +869,17 @@ export default function CustomerAreaClient({
               <span className="hidden text-sm md:inline">
                 Minha conta
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={logout}
+              className="rounded-xl border border-red-500/20 px-3 py-2.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/10 sm:text-sm"
+              aria-label="Sair da conta"
+              title="Sair da conta"
+            >
+              <span className="sm:hidden">Sair</span>
+              <span className="hidden sm:inline">Sair da conta</span>
             </button>
 
             <Link
