@@ -90,6 +90,7 @@ type Overview = {
 type Tab =
   | "inicio"
   | "agendamentos"
+  | "calendario"
   | "historico"
   | "plano"
   | "perfil";
@@ -124,6 +125,13 @@ export default function CustomerAreaClient({
     useState<Tab>(
       "inicio"
     );
+
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => localDateKey(new Date()));
 
   const [
     profileName,
@@ -565,6 +573,10 @@ export default function CustomerAreaClient({
       .split(" ")[0] ||
     "Cliente";
 
+  const calendarCells = getCalendarCells(calendarMonth);
+  const appointmentDates = new Set(data.upcomingAppointments.map(appointment => appointment.date));
+  const selectedDayAppointments = data.upcomingAppointments.filter(appointment => appointment.date === selectedCalendarDate);
+
   return (
     <main
       className="vellto-customer-theme min-h-screen pb-28"
@@ -914,6 +926,13 @@ export default function CustomerAreaClient({
           </TabButton>
 
           <TabButton
+            active={tab === "calendario"}
+            onClick={() => setTab("calendario")}
+          >
+            Calendário
+          </TabButton>
+
+          <TabButton
             active={
               tab ===
               "historico"
@@ -1177,6 +1196,47 @@ export default function CustomerAreaClient({
                 )}
               </div>
             )}
+          </section>
+        )}
+
+        {tab === "calendario" && (
+          <section>
+            <SectionTitle title="Calendário de agendamentos" description="Veja em quais dias você tem horário marcado. Os dias com um ponto possuem agendamentos." />
+            <div className="rounded-3xl border border-white/10 bg-zinc-900 p-4 sm:p-6">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <button type="button" onClick={() => setCalendarMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold" aria-label="Mês anterior">←</button>
+                <h3 className="text-lg font-bold capitalize">{calendarMonth.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</h3>
+                <button type="button" onClick={() => setCalendarMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} className="rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold" aria-label="Próximo mês">→</button>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(day => <div key={day} className="py-2 text-center text-xs font-semibold text-zinc-500">{day}</div>)}
+                {calendarCells.map(cell => {
+                  const hasAppointment = appointmentDates.has(cell.date);
+                  const selected = selectedCalendarDate === cell.date;
+                  return (
+                    <button key={cell.date} type="button" onClick={() => { setSelectedCalendarDate(cell.date); if (!cell.currentMonth) { const parts = cell.date.split("-").map(Number); setCalendarMonth(new Date(parts[0], parts[1] - 1, 1)); } }}
+                      className={"relative flex min-h-11 flex-col items-center justify-center rounded-xl text-sm font-semibold transition sm:min-h-14 " + (selected ? "customer-tab-active" : cell.currentMonth ? "bg-black/20 hover:bg-white/10" : "opacity-35 hover:opacity-70")}>
+                      <span>{cell.day}</span>
+                      {hasAppointment && <span className={"mt-1 h-1.5 w-1.5 rounded-full " + (selected ? "bg-current" : "bg-emerald-400")} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-zinc-400">
+                <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-400" />Dia com agendamento</span>
+                <span>Toque em uma data para ver seus horários.</span>
+              </div>
+            </div>
+            <div className="mt-6">
+              <SectionTitle title={formatLongDate(selectedCalendarDate)} description={selectedDayAppointments.length + " agendamento(s) neste dia"} />
+              {selectedDayAppointments.length === 0 ? (
+                <EmptyState icon="📅" title="Nenhum horário neste dia" description="Escolha outra data marcada no calendário ou agende um novo horário." />
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {selectedDayAppointments.map(appointment => <AppointmentCard key={appointment.id} appointment={appointment} onCancel={cancelAppointment} cancelling={cancellingId === appointment.id} rebookHref={"/" + slug + "/agendar"} />)}
+                </div>
+              )}
+            </div>
           </section>
         )}
 
@@ -1761,7 +1821,7 @@ function AppointmentCard({
       <div className="mt-5 grid grid-cols-2 gap-3">
         <InfoBox
           label="Data"
-          value={formatDate(
+          value={formatLongDate(
             appointment.date
           )}
         />
@@ -2101,6 +2161,31 @@ function getInitials(
       parts.length - 1
     ].charAt(0)
   ).toUpperCase();
+}
+
+function localDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+}
+
+function getCalendarCells(month: Date) {
+  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
+  const mondayOffset = (firstDay.getDay() + 6) % 7;
+  const gridStart = new Date(month.getFullYear(), month.getMonth(), 1 - mondayOffset);
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
+    return { date: localDateKey(date), day: date.getDate(), currentMonth: date.getMonth() === month.getMonth() };
+  });
+}
+
+function formatLongDate(value: string) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return formatDate(value);
+  const parts = value.split("-").map(Number);
+  return new Date(parts[0], parts[1] - 1, parts[2], 12).toLocaleDateString("pt-BR", {
+    weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
+  });
 }
 
 function formatDate(
