@@ -2865,8 +2865,6 @@ export default function AgendaPage() {
           )}
         </section>
       </div>
-
-      </div>
       ) : (
         <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
           <section className="rounded-2xl border border-white/10 bg-[#0b1620]/80 p-4 sm:p-5">
