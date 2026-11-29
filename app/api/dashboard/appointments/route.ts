@@ -53,6 +53,10 @@ export async function GET(request: NextRequest) {
     const date = String(
       url.searchParams.get("date") || ""
     ).trim();
+    const month = String(url.searchParams.get("month") || "").trim();
+    if (month && !/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return NextResponse.json({ ok: false, message: "Mês inválido." }, { status: 400 });
+    }
 
     const businessFilters = makeBusinessFilters(
       auth.businessId
@@ -87,7 +91,13 @@ export async function GET(request: NextRequest) {
       };
     }
 
-    if (date) {
+    if (month) {
+      const [year, monthNumber] = month.split("-").map(Number);
+      const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+      const startDate = `${month}-01`;
+      const endDate = `${month}-${String(lastDay).padStart(2, "0")}`;
+      filter.date = { $gte: startDate, $lte: endDate };
+    } else if (date) {
       filter.date = date;
     }
 
