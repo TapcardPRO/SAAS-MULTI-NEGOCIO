@@ -135,6 +135,11 @@ export default function AgendaPage() {
   const [date, setDate] =
     useState("");
 
+  const [viewMode, setViewMode] = useState<"day" | "month">("day");
+  const [selectedMonth, setSelectedMonth] = useState("");
+  const [monthlyAppointments, setMonthlyAppointments] = useState<Appointment[]>([]);
+  const [monthlyLoading, setMonthlyLoading] = useState(false);
+
   const [appointments, setAppointments] =
     useState<Appointment[]>([]);
 
@@ -364,6 +369,7 @@ export default function AgendaPage() {
     setCalendarMonth(
       current.slice(0, 7)
     );
+    setSelectedMonth(current.slice(0, 7));
   }, []);
 
   useEffect(() => {
@@ -379,6 +385,11 @@ export default function AgendaPage() {
     mounted,
     date,
   ]);
+
+  useEffect(() => {
+    if (!mounted || !selectedMonth || viewMode !== "month") return;
+    void loadMonthlyAppointments();
+  }, [mounted, selectedMonth, viewMode]);
 
   /*
   ======================================================
@@ -484,6 +495,26 @@ export default function AgendaPage() {
       setWhatsAppTemplateMessage(getErrorMessage(error, "Erro ao salvar a mensagem."));
     } finally {
       setSavingWhatsAppTemplate(false);
+    }
+  }
+
+  async function loadMonthlyAppointments() {
+    try {
+      setMonthlyLoading(true);
+      setMessage("");
+      const response = await fetch(
+        `/api/dashboard/appointments?month=${encodeURIComponent(selectedMonth)}`,
+        { cache: "no-store" }
+      );
+      const data = await readJsonResponse(response);
+      if (!response.ok) throw new Error(data.message || "Erro ao carregar agendamentos do mês.");
+      setMonthlyAppointments(Array.isArray(data.appointments) ? data.appointments : []);
+    } catch (error) {
+      console.error("LOAD MONTH APPOINTMENTS ERROR:", error);
+      setMonthlyAppointments([]);
+      setMessage(getErrorMessage(error, "Erro ao carregar agendamentos do mês."));
+    } finally {
+      setMonthlyLoading(false);
     }
   }
 
@@ -2388,6 +2419,27 @@ export default function AgendaPage() {
       statusFilter,
     ]);
 
+  const monthlyFiltered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return monthlyAppointments.filter((appointment) => {
+      const normalized = normalizeStatus(appointment.status);
+      if (statusFilter !== "todos" && normalized !== statusFilter) return false;
+      if (!term) return true;
+      return [appointment.clientName, appointment.clientPhone, appointment.serviceName, appointment.professionalName]
+        .filter(Boolean).join(" ").toLowerCase().includes(term);
+    });
+  }, [monthlyAppointments, search, statusFilter]);
+
+  const monthlyDays = useMemo(() => {
+    const groups = new Map<string, Appointment[]>();
+    for (const appointment of monthlyFiltered) {
+      const key = String(appointment.date || "");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(appointment);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [monthlyFiltered]);
+
   const stats =
     useMemo(() => {
       return {
@@ -2475,6 +2527,8 @@ export default function AgendaPage() {
           </div>
 
           <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <button type="button" onClick={() => setViewMode("day")} className={`col-span-2 rounded-xl border px-3 py-2 text-xs font-bold sm:col-auto ${viewMode === "day" ? "border-emerald-400 bg-emerald-400 text-[#071018]" : "border-white/10 text-zinc-300"}`}>Dia</button>
+            <button type="button" onClick={() => setViewMode("month")} className={`col-span-2 rounded-xl border px-3 py-2 text-xs font-bold sm:col-auto ${viewMode === "month" ? "border-emerald-400 bg-emerald-400 text-[#071018]" : "border-white/10 text-zinc-300"}`}>Mês completo</button>
             <button
               type="button"
               onClick={
@@ -2493,6 +2547,7 @@ export default function AgendaPage() {
               Editar mensagem do WhatsApp
             </button>
 
+            {viewMode === "day" ? <>
             <button
               type="button"
               onClick={
@@ -2535,6 +2590,7 @@ export default function AgendaPage() {
               }
               className="col-span-4 min-h-[46px] w-full rounded-xl border border-white/10 bg-[#071018] px-3 py-3 text-sm outline-none focus:border-emerald-500 sm:col-auto sm:w-auto sm:px-4"
             />
+            </> : null}
           </div>
         </div>
       </div>
@@ -2576,6 +2632,7 @@ export default function AgendaPage() {
         </div>
       ) : null}
 
+      {viewMode === "day" ? (
       <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
           <StatCard
@@ -2809,6 +2866,61 @@ export default function AgendaPage() {
         </section>
       </div>
 
+      </div>
+      ) : (
+        <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
+          <section className="rounded-2xl border border-white/10 bg-[#0b1620]/80 p-4 sm:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">Visão mensal</p>
+                <h2 className="mt-1 text-xl font-bold">Agendamentos do mês</h2>
+                <p className="mt-1 text-sm text-zinc-400">Todos os atendimentos organizados por dia, em uma única lista.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setSelectedMonth(current => { const [y,m]=current.split("-").map(Number); const d=new Date(y,m-2,1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })} className="min-h-10 rounded-xl border border-white/10 px-3 text-sm hover:bg-white/5">←</button>
+                <input type="month" value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="min-h-10 rounded-xl border border-white/10 bg-[#071018] px-3 text-sm outline-none focus:border-emerald-500" />
+                <button type="button" onClick={() => setSelectedMonth(current => { const [y,m]=current.split("-").map(Number); const d=new Date(y,m,1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; })} className="min-h-10 rounded-xl border border-white/10 px-3 text-sm hover:bg-white/5">→</button>
+                <button type="button" onClick={loadMonthlyAppointments} disabled={monthlyLoading} className="min-h-10 rounded-xl border border-emerald-500/30 px-3 text-sm font-semibold text-emerald-300 disabled:opacity-50">{monthlyLoading ? "Atualizando..." : "Atualizar"}</button>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><p className="text-xs text-zinc-500">Total no mês</p><p className="mt-1 text-2xl font-bold">{monthlyAppointments.length}</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><p className="text-xs text-zinc-500">Pendentes</p><p className="mt-1 text-2xl font-bold">{monthlyAppointments.filter(a => normalizeStatus(a.status) === "pendente").length}</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><p className="text-xs text-zinc-500">Confirmados</p><p className="mt-1 text-2xl font-bold">{monthlyAppointments.filter(a => normalizeStatus(a.status) === "confirmado").length}</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><p className="text-xs text-zinc-500">Concluídos</p><p className="mt-1 text-2xl font-bold">{monthlyAppointments.filter(a => normalizeStatus(a.status) === "concluido").length}</p></div>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_220px]">
+              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar cliente, serviço ou profissional..." className="min-h-11 w-full rounded-xl border border-white/10 bg-[#071018] px-4 text-sm outline-none focus:border-emerald-500" />
+              <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="min-h-11 rounded-xl border border-white/10 bg-[#071018] px-4 text-sm outline-none focus:border-emerald-500">
+                <option value="todos">Todos os status</option><option value="pendente">Pendentes</option><option value="confirmado">Confirmados</option><option value="aguardando">Cliente chegou</option><option value="em_atendimento">Em atendimento</option><option value="concluido">Concluídos</option><option value="cancelado">Cancelados</option><option value="faltou">Faltou</option>
+              </select>
+            </div>
+            <p className="mt-3 text-xs text-zinc-500">Exibindo {monthlyFiltered.length} de {monthlyAppointments.length} agendamentos.</p>
+          </section>
+          {message ? <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-300">{message}</div> : null}
+          {monthlyLoading ? (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-[#0b1620]/75 p-10 text-center text-sm text-zinc-400">Carregando agendamentos do mês...</div>
+          ) : monthlyDays.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-[#0b1620]/75 p-10 text-center"><p className="font-semibold">Nenhum agendamento encontrado</p><p className="mt-1 text-sm text-zinc-500">Não há agendamentos para o mês ou filtros selecionados.</p></div>
+          ) : (
+            <div className="mt-5 space-y-5">
+              {monthlyDays.map(([day, items]) => (
+                <section key={day} className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b1620]/75">
+                  <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                    <h3 className="font-bold">{formatDate(day)}</h3>
+                    <span className="text-xs text-zinc-500">{items.length} atendimento{items.length === 1 ? "" : "s"}</span>
+                  </div>
+                  <div className="space-y-3 p-3 sm:p-4">
+                    {items.map(appointment => (
+                      <AppointmentCard key={appointment._id} appointment={appointment} updating={updatingId === appointment._id} onOpen={() => setSelectedAppointmentAction(appointment)} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {showNewAppointment ? (
         <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/80 p-0 backdrop-blur-sm sm:p-4">
           <div className="mx-auto min-h-screen w-full max-w-5xl overflow-hidden bg-[#0a141d] shadow-2xl sm:my-6 sm:min-h-0 sm:rounded-3xl sm:border sm:border-white/10">
