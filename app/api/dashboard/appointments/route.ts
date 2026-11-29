@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
       url.searchParams.get("date") || ""
     ).trim();
     const month = String(url.searchParams.get("month") || "").trim();
-    if (month && !/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
       return NextResponse.json({ ok: false, message: "Mês inválido." }, { status: 400 });
     }
 
