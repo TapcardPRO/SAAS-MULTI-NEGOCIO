@@ -502,7 +502,7 @@ export async function GET(
     for (
       let start =
         startOfDay;
-      start + duration <=
+      start <=
       endOfDay;
       start += slotInterval
     ) {
@@ -530,12 +530,8 @@ export async function GET(
         if (
           breakStart !== null &&
           breakEnd !== null &&
-          overlaps(
-            start,
-            end,
-            breakStart,
-            breakEnd
-          )
+          start >= breakStart &&
+          start < breakEnd
         ) {
           continue;
         }
@@ -583,12 +579,8 @@ export async function GET(
               return false;
             }
 
-            return overlaps(
-              start,
-              end,
-              blockStart,
-              blockEnd
-            );
+            // A duração do serviço não bloqueia horários seguintes.
+            return start >= blockStart && start < blockEnd;
           }
         );
 
@@ -604,7 +596,8 @@ export async function GET(
         appointments.flatMap((appointment: any) => {
           const existingStart = getAppointmentStartMinutes(appointment);
           if (existingStart === null) return [];
-          return [{ start: existingStart, end: getAppointmentEndMinutes(appointment, existingStart) }];
+          // Cada horário de início é independente da duração agendada.
+          return [{ start: existingStart, end: existingStart + 1 }];
         }),
         start,
         end,
