@@ -9,10 +9,6 @@ import {
   randomUUID,
 } from "node:crypto";
 
-import {
-  applyLiveQueue,
-} from "@/lib/live-queue";
-
 type DaySchedule = {
   enabled: boolean;
   start: string;
@@ -670,16 +666,10 @@ export async function getPublicBookingAvailability(
         );
 
       if (
-        breakStart !==
-          null &&
-        breakEnd !==
-          null &&
-        overlaps(
-          start,
-          end,
-          breakStart,
-          breakEnd
-        )
+        breakStart !== null &&
+        breakEnd !== null &&
+        start >= breakStart &&
+        start < breakEnd
       ) {
         continue;
       }
@@ -730,12 +720,8 @@ export async function getPublicBookingAvailability(
             return false;
           }
 
-          return overlaps(
-            start,
-            end,
-            blockStart,
-            blockEnd
-          );
+          // Bloqueios parciais impedem apenas inícios dentro do intervalo.
+          return start >= blockStart && start < blockEnd;
         }
       );
 
@@ -752,7 +738,8 @@ export async function getPublicBookingAvailability(
       liveAppointments.flatMap((appointment: any) => {
         const existingStart = getScheduledAppointmentStart(appointment);
         if (existingStart === null) return [];
-        return [{ start: existingStart, end: getAppointmentEnd(appointment, existingStart) }];
+        // Cada reserva ocupa somente o horário de início selecionado.
+        return [{ start: existingStart, end: existingStart + 1 }];
       }),
       start, end, capacity
     );
@@ -987,148 +974,6 @@ function getScheduledAppointmentStart(appointment: any): number | null {
   if (stored !== null && stored !== undefined && stored !== "" &&
       Number.isFinite(Number(stored))) return Number(stored);
   return timeToMinutes(String(appointment.startTime || appointment.time || ""));
-}
-
-function getAppointmentStart(
-  appointment: any
-): number | null {
-  const live =
-    Number(
-      appointment.liveEstimatedStartMinutes
-    );
-
-  if (
-    Number.isFinite(
-      live
-    )
-  ) {
-    return live;
-  }
-
-  const actual =
-    Number(
-      appointment.actualStartMinutes
-    );
-
-  if (
-    Number.isFinite(
-      actual
-    )
-  ) {
-    return actual;
-  }
-
-  const stored =
-    Number(
-      appointment.startMinutes
-    );
-
-  if (
-    Number.isFinite(
-      stored
-    )
-  ) {
-    return stored;
-  }
-
-  return timeToMinutes(
-    String(
-      appointment.startTime ||
-        appointment.time ||
-        ""
-    )
-  );
-}
-
-function getAppointmentEnd(
-  appointment: any,
-  start: number
-) {
-  const live =
-    Number(
-      appointment.liveEstimatedEndMinutes
-    );
-
-  if (
-    Number.isFinite(
-      live
-    )
-  ) {
-    return live;
-  }
-
-  const actual =
-    Number(
-      appointment.actualEndMinutes
-    );
-
-  if (
-    Number.isFinite(
-      actual
-    )
-  ) {
-    return actual;
-  }
-
-  const stored =
-    Number(
-      appointment.endMinutes
-    );
-
-  if (
-    Number.isFinite(
-      stored
-    )
-  ) {
-    return stored;
-  }
-
-  const end =
-    timeToMinutes(
-      String(
-        appointment.endTime ||
-          ""
-      )
-    );
-
-  if (
-    end !== null
-  ) {
-    return end;
-  }
-
-  const duration =
-    Number(
-      appointment.duration ||
-        appointment.serviceDuration ||
-        30
-    );
-
-  return (
-    start +
-    (
-      Number.isFinite(
-        duration
-      ) &&
-      duration > 0
-        ? duration
-        : 30
-    )
-  );
-}
-
-function overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number
-) {
-  return (
-    startA <
-      endB &&
-    endA >
-      startB
-  );
 }
 
 function timeToMinutes(
