@@ -614,11 +614,9 @@ export async function getPublicBookingAvailability(
       .toArray();
 
   const professionalCapacity = normalizeBookingCapacity(professional.bookingCapacity);
-  // Atendimento coletivo: manter a hora ORIGINAL de todas as reservas.
-  // A fila de um atendimento por vez serve apenas para a agenda individual.
-  const liveAppointments = professionalCapacity > 1
-    ? appointments
-    : applyLiveQueue(appointments, { date, minimumNoticeMinutes: 5 });
+  // A disponibilidade é independente da duração: cada reserva ocupa somente
+  // o horário de início que foi escolhido, sem fila virtual deslocando reservas.
+  const liveAppointments = appointments;
 
   /*
   =======================================================
@@ -752,9 +750,7 @@ export async function getPublicBookingAvailability(
     const capacity = professionalCapacity;
     const remainingSeats = remainingCapacityForInterval(
       liveAppointments.flatMap((appointment: any) => {
-        const existingStart = capacity > 1
-          ? getScheduledAppointmentStart(appointment)
-          : getAppointmentStart(appointment);
+        const existingStart = getScheduledAppointmentStart(appointment);
         if (existingStart === null) return [];
         return [{ start: existingStart, end: getAppointmentEnd(appointment, existingStart) }];
       }),
