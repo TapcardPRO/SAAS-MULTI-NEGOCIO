@@ -700,18 +700,6 @@ HELPERS
 =========================================================
 */
 
-function overlaps(
-  startA: number,
-  endA: number,
-  startB: number,
-  endB: number
-) {
-  return (
-    startA < endB &&
-    endA > startB
-  );
-}
-
 function timeToMinutes(
   value: string
 ): number | null {
@@ -832,37 +820,6 @@ function getAppointmentStartMinutes(
 
   return timeToMinutes(
     value
-  );
-}
-
-function getAppointmentEndMinutes(
-  appointment: any,
-  appointmentStart: number
-) {
-  const storedEnd =
-    timeToMinutes(
-      String(
-        appointment.endTime ||
-          ""
-      )
-    );
-
-  if (
-    storedEnd !== null
-  ) {
-    return storedEnd;
-  }
-
-  const duration =
-    Number(
-      appointment.duration ||
-        appointment.serviceDuration ||
-        30
-    );
-
-  return (
-    appointmentStart +
-    duration
   );
 }
 
