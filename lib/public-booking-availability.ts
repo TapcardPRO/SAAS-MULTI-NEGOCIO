@@ -741,7 +741,7 @@ export async function getPublicBookingAvailability(
         // Cada reserva ocupa somente o horário de início selecionado.
         return [{ start: existingStart, end: existingStart + 1 }];
       }),
-      start, end, capacity
+      start, start + 1, capacity
     );
     const occupied = remainingSeats === 0;
 
