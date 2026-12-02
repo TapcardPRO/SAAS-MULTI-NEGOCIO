@@ -600,7 +600,7 @@ export async function GET(
           return [{ start: existingStart, end: existingStart + 1 }];
         }),
         start,
-        end,
+        start + 1,
         normalizeBookingCapacity(professional.bookingCapacity)
       );
 
