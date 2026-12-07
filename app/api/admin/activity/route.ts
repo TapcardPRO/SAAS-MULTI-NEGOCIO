@@ -25,7 +25,7 @@ export async function GET() {
 
     const [businesses, payments] = await Promise.all([
       db.collection("businesses").find({}).sort({ createdAt: -1 }).toArray(),
-      db.collection("saas_billing_payments").find({ status: { $in: ["approved", "authorized"] } })
+      db.collection("saas_billing_payments").find({ status: "approved" })
         .sort({ paidAt: -1, createdAt: -1 }).limit(100).toArray(),
     ]);
 
