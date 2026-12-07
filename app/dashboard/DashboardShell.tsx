@@ -936,6 +936,67 @@ export default function DashboardShell({
           }
         }
 
+        /* Refinamento visual do painel: superfícies, navegação e leitura */
+        .vellto-dashboard-theme { color-scheme: dark; }
+        .vellto-dashboard-theme aside {
+          border-right-color: color-mix(in srgb, var(--vellto-border) 82%, transparent) !important;
+          box-shadow: 18px 0 48px rgba(0, 0, 0, 0.18);
+        }
+
+        .vellto-dashboard-theme aside > div > div:first-child {
+          background: linear-gradient(135deg, color-mix(in srgb, var(--vellto-primary) 9%, transparent), transparent 72%);
+        }
+
+        .vellto-dashboard-theme aside nav a {
+          min-height: 46px;
+          border-radius: 0.875rem;
+          letter-spacing: -0.01em;
+        }
+
+        .vellto-dashboard-theme aside nav a[aria-current="page"] {
+          box-shadow: inset 3px 0 0 var(--vellto-primary), 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+
+        .vellto-dashboard-theme aside nav a:not([aria-current="page"]):hover {
+          transform: translateX(2px);
+        }
+
+        .vellto-dashboard-theme aside input[type="search"] {
+          min-height: 42px;
+          outline: none;
+        }
+
+        .vellto-dashboard-theme > nav[aria-label]:not(aside nav) {
+          box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.22);
+        }
+
+        .vellto-dashboard-theme main section[class*="rounded-2xl"],
+        .vellto-dashboard-theme main section[class*="rounded-3xl"],
+        .vellto-dashboard-theme main article[class*="rounded-2xl"] {
+          border-radius: var(--vellto-radius-card);
+          backdrop-filter: blur(12px);
+        }
+
+        .vellto-dashboard-theme main button[class*="rounded-xl"],
+        .vellto-dashboard-theme main a[class*="rounded-xl"] {
+          border-radius: var(--vellto-radius-control);
+        }
+
+        .vellto-dashboard-theme main p {
+          text-wrap: pretty;
+        }
+
+        @media (min-width: 1024px) {
+          .vellto-dashboard-theme main > div {
+            animation: vellto-content-enter 240ms ease-out both;
+          }
+        }
+
+        @keyframes vellto-content-enter {
+          from { opacity: 0; transform: translateY(5px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
         .vellto-dashboard-theme main h1,
         .vellto-dashboard-theme main h2,
         .vellto-dashboard-theme main h3 {
@@ -1216,6 +1277,7 @@ export default function DashboardShell({
 
       {/* NAVEGAÇÃO PRINCIPAL MOBILE */}
       <nav
+        aria-label="Navegação rápida"
         className="
           fixed bottom-0 left-0 right-0 z-40
           border-t border-white/10
