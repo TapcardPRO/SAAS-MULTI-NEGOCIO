@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
   --background: #07111b;
   --foreground: #f8fafc;
   --vellto-brand: #10b981;
