@@ -937,6 +937,7 @@ export default function DashboardShell({
         }
 
         /* Refinamento visual do painel: superfícies, navegação e leitura */
+        .vellto-dashboard-theme { color-scheme: dark; }
         .vellto-dashboard-theme aside {
           border-right-color: color-mix(in srgb, var(--vellto-border) 82%, transparent) !important;
           box-shadow: 18px 0 48px rgba(0, 0, 0, 0.18);
@@ -1276,6 +1277,7 @@ export default function DashboardShell({
 
       {/* NAVEGAÇÃO PRINCIPAL MOBILE */}
       <nav
+        aria-label="Navegação rápida"
         className="
           fixed bottom-0 left-0 right-0 z-40
           border-t border-white/10
