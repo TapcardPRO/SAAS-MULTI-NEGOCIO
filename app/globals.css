@@ -1,13 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --background: #07111b;
-  --foreground: #f8fafc;
+  --background: #ffffff;
+  --foreground: #171717;
   --vellto-brand: #10b981;
   --vellto-brand-soft: rgba(16, 185, 129, 0.12);
   --vellto-radius-card: 1.125rem;
   --vellto-radius-control: 0.75rem;
   --vellto-shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
 }
 
 @theme inline {
