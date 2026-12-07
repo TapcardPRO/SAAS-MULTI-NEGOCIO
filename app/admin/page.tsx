@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AdminActivity from "./AdminActivity";
 
 import {
   useEffect,
@@ -298,6 +299,8 @@ export default function AdminPage() {
             detail="Atendimentos concluídos"
           />
         </div>
+
+        <AdminActivity />
 
         <section className="mt-8">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
