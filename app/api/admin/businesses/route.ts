@@ -79,6 +79,9 @@ export async function GET() {
               business.active !==
               false,
 
+            referralCode:
+              await ensureReferralCode(auth.db, business._id).catch(() => String(business.referralCode || "")),
+
             billingStatus:
               effectiveBillingStatus(business),
 
@@ -122,6 +125,7 @@ export async function GET() {
 }
 import { NextResponse } from "next/server";
 import { effectiveBillingStatus } from "@/lib/vellto-subscription-access";
+import { ensureReferralCode, createReferralRecord } from "@/lib/vellto-referrals";
 import { cookies } from "next/headers";
 import { ObjectId } from "mongodb";
 
@@ -247,6 +251,19 @@ export async function POST(
     const plan = String(
       body.plan || "basico"
     );
+
+    const referralCode = String(body.referralCode || "").trim().toUpperCase();
+    let referrerBusiness: { _id: ObjectId; referralCode?: string } | null = null;
+    if (referralCode) {
+      const found = await auth.db.collection("businesses").findOne({
+        $or: [{ referralCode }, { referralCodeAliases: referralCode }],
+        active: true,
+      });
+      if (!found) {
+        return NextResponse.json({ ok: false, message: "Código de indicação inválido ou empresa indicadora inativa." }, { status: 400 });
+      }
+      referrerBusiness = { _id: found._id, referralCode: String(found.referralCode || referralCode) };
+    }
 
     const accessMode = String(body.accessMode || "manual").trim();
     if (accessMode !== "manual" && accessMode !== "trial7") {
@@ -443,6 +460,11 @@ export async function POST(
 
       plan,
 
+      ...(referrerBusiness ? {
+        referredByBusinessId: referrerBusiness._id,
+        referredByCode: referralCode,
+      } : {}),
+
       active,
       // Trials seguem o mesmo checkout usado pelos clientes do site.
       signupSource: trial7 ? "public" : "admin",
@@ -486,6 +508,11 @@ export async function POST(
         .insertOne(business);
 
     try {
+      const generatedReferralCode = await ensureReferralCode(auth.db, businessResult.insertedId);
+      if (referrerBusiness) {
+        await createReferralRecord(auth.db, referrerBusiness._id, businessResult.insertedId, referralCode);
+      }
+
       const user = {
         name: ownerName,
         email: ownerEmail,
@@ -545,6 +572,8 @@ export async function POST(
             plan,
 
             active,
+            referralCode: generatedReferralCode,
+            referredByCode: referralCode || null,
           },
 
           owner: {
