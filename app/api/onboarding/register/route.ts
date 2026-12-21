@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     let referrer = null;
     if (referralCode) {
       referrer = await db.collection("businesses").findOne(
-        { $or: [{ referralCode }, { referralCodeAliases: referralCode }], signupSource: "public", active: true },
+        { $or: [{ referralCode }, { referralCodeAliases: referralCode }], active: true },
         { projection: { _id: 1, ownerUserId: 1 } }
       );
       if (!referrer) return responseError("Código de indicação inválido ou indisponível.", 400);
