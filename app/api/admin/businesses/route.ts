@@ -509,9 +509,6 @@ export async function POST(
 
     try {
       const generatedReferralCode = await ensureReferralCode(auth.db, businessResult.insertedId);
-      if (referrerBusiness) {
-        await createReferralRecord(auth.db, referrerBusiness._id, businessResult.insertedId, referralCode);
-      }
 
       const user = {
         name: ownerName,
@@ -552,6 +549,10 @@ export async function POST(
             },
           }
         );
+
+      if (referrerBusiness) {
+        await createReferralRecord(auth.db, referrerBusiness._id, businessResult.insertedId, referralCode);
+      }
 
       return NextResponse.json(
         {
