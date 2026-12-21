@@ -125,7 +125,7 @@ export async function GET() {
 }
 import { NextResponse } from "next/server";
 import { effectiveBillingStatus } from "@/lib/vellto-subscription-access";
-import { ensureReferralCode, createReferralRecord } from "@/lib/vellto-referrals";
+import { ensureReferralCode, creditReferralReward } from "@/lib/vellto-referrals";
 import { cookies } from "next/headers";
 import { ObjectId } from "mongodb";
 
@@ -551,7 +551,8 @@ export async function POST(
         );
 
       if (referrerBusiness) {
-        await createReferralRecord(auth.db, referrerBusiness._id, businessResult.insertedId, referralCode);
+        const credited = await creditReferralReward(auth.db, businessResult.insertedId);
+        if (!credited) throw new Error("Não foi possível confirmar a recompensa da indicação.");
       }
 
       return NextResponse.json(
