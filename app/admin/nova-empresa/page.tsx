@@ -300,7 +300,7 @@ export default function NovaEmpresaPage() {
                 label="Código de indicação (opcional)"
                 value={form.referralCode}
                 onChange={(value) =>
-                  changeField("referralCode", value.toUpperCase().replace(/\\s+/g, ""))
+                  changeField("referralCode", value.toUpperCase().replace(/\s+/g, ""))
                 }
                 placeholder="Ex: STUDIO-BELLA"
               />
