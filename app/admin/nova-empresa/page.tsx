@@ -25,6 +25,7 @@ export default function NovaEmpresaPage() {
     slug: "",
     category: "",
     whatsapp: "",
+    referralCode: "",
 
     ownerName: "",
     ownerEmail: "",
@@ -193,6 +194,7 @@ export default function NovaEmpresaPage() {
         slug: "",
         category: "",
         whatsapp: "",
+        referralCode: "",
 
         ownerName: "",
         ownerEmail: "",
@@ -293,6 +295,18 @@ export default function NovaEmpresaPage() {
                 }
                 placeholder="(21) 99999-9999"
               />
+
+              <Field
+                label="Código de indicação (opcional)"
+                value={form.referralCode}
+                onChange={(value) =>
+                  changeField("referralCode", value.toUpperCase().replace(/\\s+/g, ""))
+                }
+                placeholder="Ex: STUDIO-BELLA"
+              />
+              <p className="-mt-3 text-xs text-zinc-500">
+                Informe o código da empresa que indicou este novo cliente. A indicação ficará vinculada ao cadastro.
+              </p>
             </div>
           </section>
 
