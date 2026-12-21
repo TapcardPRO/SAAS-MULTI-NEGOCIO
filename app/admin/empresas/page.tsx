@@ -16,6 +16,7 @@ type Business = {
   slug: string;
   category: string;
   plan: string;
+  referralCode?: string;
   active: boolean;
   billingStatus: string;
   trialEndsAt: string;
@@ -421,6 +422,15 @@ export default function EmpresasPage() {
                         <p className="mt-2 text-sm text-zinc-400">
                           /{business.slug}
                         </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
+                          <span className="text-xs text-zinc-400">Código de indicação:</span>
+                          <strong className="font-mono text-sm tracking-wide text-emerald-300">{business.referralCode || "Gerando..."}</strong>
+                          <button type="button" disabled={!business.referralCode}
+                            onClick={() => business.referralCode && navigator.clipboard.writeText(business.referralCode)}
+                            className="rounded-lg border border-emerald-500/30 px-2 py-1 text-xs font-semibold text-emerald-300 disabled:opacity-40">
+                            Copiar código
+                          </button>
+                        </div>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
                           {business.billingStatus === "trial" ? (
                             <span className="rounded-full bg-sky-500/10 px-3 py-1 text-sky-300">Teste grátis em andamento</span>
