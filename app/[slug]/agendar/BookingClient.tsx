@@ -254,7 +254,7 @@ export default function BookingClient({
         handleVisibilityChange
       );
     };
-  }, [serviceIds, professionalId, date, done]);
+  }, [serviceIds, professionalId, date, time, done]);
 
   const selectedServices =
     useMemo(() => {
