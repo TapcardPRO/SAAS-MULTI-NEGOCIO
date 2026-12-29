@@ -189,8 +189,7 @@ export default function BookingClient({
 
   useEffect(() => {
     if (
-      serviceIds.length ===
-        0 ||
+      serviceIds.length === 0 ||
       !professionalId ||
       !date
     ) {
@@ -200,11 +199,62 @@ export default function BookingClient({
     }
 
     loadSlots();
-  }, [
-    serviceIds,
-    professionalId,
-    date,
-  ]);
+  }, [serviceIds, professionalId, date]);
+
+  // Mantém os horários sincronizados quando outros clientes agendam.
+  // Também atualiza imediatamente quando o cliente retorna à aba.
+  useEffect(() => {
+    if (
+      done ||
+      serviceIds.length === 0 ||
+      !professionalId ||
+      !date
+    ) {
+      return;
+    }
+
+    let requestInFlight = false;
+
+    const refreshAvailability = async () => {
+      if (
+        document.visibilityState !== "visible" ||
+        requestInFlight
+      ) {
+        return;
+      }
+
+      requestInFlight = true;
+      try {
+        await loadSlots({ preserveSelection: true });
+      } finally {
+        requestInFlight = false;
+      }
+    };
+
+    const intervalId = window.setInterval(
+      refreshAvailability,
+      15000
+    );
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refreshAvailability();
+      }
+    };
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, [serviceIds, professionalId, date, done]);
 
   const selectedServices =
     useMemo(() => {
@@ -456,15 +506,18 @@ export default function BookingClient({
     }
   }
 
-  async function loadSlots() {
-    try {
-      setLoadingSlots(
-        true
-      );
+  async function loadSlots(
+    options: { preserveSelection?: boolean } = {}
+  ) {
+    const preserveSelection = options.preserveSelection === true;
 
-      setMessage("");
-      setSlots([]);
-      setTime("");
+    try {
+      if (!preserveSelection) {
+        setLoadingSlots(true);
+        setMessage("");
+        setSlots([]);
+        setTime("");
+      }
 
       const query =
         new URLSearchParams({
@@ -508,14 +561,28 @@ export default function BookingClient({
           ? data.slots
           : [];
 
-      setSlots(
-        receivedSlots
-      );
+      setSlots(receivedSlots);
 
-      if (
-        receivedSlots.length ===
-        0
-      ) {
+      if (preserveSelection) {
+        // Se alguém reservou o horário selecionado, remove a seleção
+        // para impedir que o cliente tente confirmar uma vaga indisponível.
+        if (
+          time &&
+          !receivedSlots.some((slot: Slot) => slot.time === time)
+        ) {
+          setTime("");
+          setMessage(
+            "Esse horário acabou de ser reservado por outra pessoa. Escolha outro horário disponível."
+          );
+        } else if (receivedSlots.length === 0) {
+          setMessage(
+            data.message ||
+              "Nenhum horário disponível nesta data."
+          );
+        } else {
+          setMessage("");
+        }
+      } else if (receivedSlots.length === 0) {
         setMessage(
           data.message ||
             "Nenhum horário disponível nesta data."
@@ -531,9 +598,9 @@ export default function BookingClient({
         "Não foi possível carregar os horários."
       );
     } finally {
-      setLoadingSlots(
-        false
-      );
+      if (!preserveSelection) {
+        setLoadingSlots(false);
+      }
     }
   }
 
