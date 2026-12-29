@@ -636,7 +636,9 @@ export async function getPublicBookingAvailability(
     start <=
     endOfDay;
 
-    start += professionalCapacity > 1 ? 60 : 15
+    // A grade publica horarios de 15 em 15 minutos para qualquer capacidade.
+    // A regra de capacidade decide se cada inicio continua disponivel.
+    start += 15
   ) {
     const end =
       start +
@@ -738,10 +740,10 @@ export async function getPublicBookingAvailability(
       liveAppointments.flatMap((appointment: any) => {
         const existingStart = getScheduledAppointmentStart(appointment);
         if (existingStart === null) return [];
-        // Cada reserva ocupa somente o horário de início selecionado.
-        return [{ start: existingStart, end: existingStart + 1 }];
+        const existingEnd = getScheduledAppointmentEnd(appointment, existingStart);
+        return [{ start: existingStart, end: existingEnd }];
       }),
-      start, start + 1, capacity
+      start, start + totalDuration, capacity
     );
     const occupied = remainingSeats === 0;
 
@@ -974,6 +976,29 @@ function getScheduledAppointmentStart(appointment: any): number | null {
   if (stored !== null && stored !== undefined && stored !== "" &&
       Number.isFinite(Number(stored))) return Number(stored);
   return timeToMinutes(String(appointment.startTime || appointment.time || ""));
+}
+
+function getScheduledAppointmentEnd(appointment: any, start: number): number {
+  const storedEnd = appointment.endMinutes;
+  if (storedEnd !== null && storedEnd !== undefined && storedEnd !== "" &&
+      Number.isFinite(Number(storedEnd)) && Number(storedEnd) > start) {
+    return Number(storedEnd);
+  }
+
+  const endTime = timeToMinutes(String(appointment.endTime || ""));
+  if (endTime !== null && endTime > start) return endTime;
+
+  const servicesDuration = Array.isArray(appointment.services)
+    ? appointment.services.reduce((total: number, service: any) =>
+        total + Math.max(0, Number(service?.duration) || 0), 0)
+    : 0;
+  const duration = Number(
+    appointment.duration ||
+    appointment.serviceDuration ||
+    servicesDuration ||
+    30
+  );
+  return start + (Number.isFinite(duration) && duration > 0 ? duration : 30);
 }
 
 function timeToMinutes(
